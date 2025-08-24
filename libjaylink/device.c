@@ -85,6 +85,8 @@ JAYLINK_PRIV struct jaylink_device *device_allocate(
 	if (!dev)
 		return NULL;
 
+	memset(dev, 0, sizeof(*dev));
+
 	list = list_prepend(ctx->devs, dev);
 
 	if (!list) {
