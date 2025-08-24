@@ -112,6 +112,12 @@ struct jaylink_device {
 	 * only.
 	 */
 	char ipv4_address[INET_ADDRSTRLEN];
+	/** IPv4 port number for network connection (default 19020).
+	 *
+	 * This field is used for devices with host interface #JAYLINK_HIF_TCP
+	 * only.
+	 */
+	uint16_t ipv4_port;
 	/**
 	 * Media Access Control (MAC) address.
 	 *
