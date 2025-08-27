@@ -32,6 +32,7 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #endif
 
 #include "libjaylink.h"
@@ -221,6 +222,15 @@ static int set_socket_timeouts(struct jaylink_device_handle *devh)
 		return JAYLINK_ERR;
 	}
 #endif
+
+	/* Enable TCP_NODELAY for increased performance. */
+	const int tcp_nodelay = 1;
+	if (!socket_set_option(devh->sock, IPPROTO_TCP, TCP_NODELAY,
+			&tcp_nodelay, sizeof(int))) {
+		log_err(ctx, "Failed to set TCP NODELAY");
+		return JAYLINK_ERR;
+	}
+
 	return JAYLINK_OK;
 }
 
