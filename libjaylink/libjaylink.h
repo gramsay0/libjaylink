@@ -555,6 +555,9 @@ JAYLINK_API int jaylink_register(struct jaylink_device_handle *devh,
 JAYLINK_API int jaylink_unregister(struct jaylink_device_handle *devh,
 		const struct jaylink_connection *connection,
 		struct jaylink_connection *connections, size_t *count);
+JAYLINK_API struct jaylink_device *jaylink_device_tcp(
+		struct jaylink_context *ctx, const char *ip_address,
+		uint16_t port);
 
 /*--- discovery.c -----------------------------------------------------------*/
 

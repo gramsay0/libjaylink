@@ -209,6 +209,7 @@ static struct jaylink_device *probe_device(struct jaylink_context *ctx,
 	dev->has_serial_number = tmp.has_serial_number;
 
 	memcpy(dev->ipv4_address, tmp.ipv4_address, sizeof(dev->ipv4_address));
+	dev->ipv4_port = DISC_PORT;
 
 	memcpy(dev->mac_address, tmp.mac_address, sizeof(dev->mac_address));
 	dev->has_mac_address = tmp.has_mac_address;

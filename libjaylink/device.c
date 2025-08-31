@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdbool.h>
 #include <string.h>
 #ifdef _WIN32
@@ -84,6 +85,8 @@ JAYLINK_PRIV struct jaylink_device *device_allocate(
 
 	if (!dev)
 		return NULL;
+
+	memset(dev, 0, sizeof(*dev));
 
 	list = list_prepend(ctx->devs, dev);
 
@@ -1758,4 +1761,39 @@ JAYLINK_API int jaylink_unregister(struct jaylink_device_handle *devh,
 	*count = num;
 
 	return JAYLINK_OK;
+}
+
+/**
+ * Allocate a device with a direct TCP connection.
+ *
+ * Useful to connect to a J-Link Remote Server:
+ * https://kb.segger.com/J-Link_Remote_Server
+ *
+ * @param[in,out] ctx libjaylink context.
+ * @param[in] ip_address IPv4 address of the device to connect to.
+ * @param[in] port TCP port number of the device to connect to.
+ *
+ * @return The device instance on success, or NULL on failure.
+ */
+JAYLINK_API struct jaylink_device *jaylink_device_tcp(
+		struct jaylink_context *ctx, const char *ip_address,
+		uint16_t port)
+{
+	struct jaylink_device *dev;
+
+	log_dbg(ctx, "Allocating new device instance");
+
+	dev = device_allocate(ctx);
+
+	if (!dev) {
+		log_warn(ctx, "Device instance malloc failed");
+		return NULL;
+	}
+
+	dev->iface = JAYLINK_HIF_TCP;
+
+	snprintf(dev->ipv4_address, sizeof(dev->ipv4_address), "%s", ip_address);
+	dev->ipv4_port = port;
+
+	return dev;
 }

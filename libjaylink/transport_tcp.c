@@ -19,6 +19,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
 
@@ -31,6 +32,7 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #endif
 
 #include "libjaylink.h"
@@ -61,9 +63,6 @@
 #define RECV_TIMEOUT	5000
 /** Timeout of a send operation in milliseconds. */
 #define SEND_TIMEOUT	5000
-
-/** String of the port number for the J-Link TCP/IP protocol. */
-#define PORT_STRING	"19020"
 
 /** Size of the server's hello message in bytes. */
 #define SERVER_HELLO_SIZE	4
@@ -223,6 +222,15 @@ static int set_socket_timeouts(struct jaylink_device_handle *devh)
 		return JAYLINK_ERR;
 	}
 #endif
+
+	/* Enable TCP_NODELAY for increased performance. */
+	const int tcp_nodelay = 1;
+	if (!socket_set_option(devh->sock, IPPROTO_TCP, TCP_NODELAY,
+			&tcp_nodelay, sizeof(int))) {
+		log_err(ctx, "Failed to set TCP NODELAY");
+		return JAYLINK_ERR;
+	}
+
 	return JAYLINK_OK;
 }
 
@@ -234,12 +242,13 @@ JAYLINK_PRIV int transport_tcp_open(struct jaylink_device_handle *devh)
 	struct addrinfo hints;
 	struct addrinfo *info;
 	int sock;
+	char service[6];
 
 	dev = devh->dev;
 	ctx = dev->ctx;
 
-	log_dbg(ctx, "Trying to open device (IPv4 address = %s)",
-		dev->ipv4_address);
+	log_dbg(ctx, "Trying to open device (IPv4 address = %s:%u)",
+		dev->ipv4_address, (unsigned)dev->ipv4_port);
 
 	ret = initialize_handle(devh);
 
@@ -253,7 +262,9 @@ JAYLINK_PRIV int transport_tcp_open(struct jaylink_device_handle *devh)
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_protocol = IPPROTO_TCP;
 
-	ret = getaddrinfo(dev->ipv4_address, PORT_STRING, &hints, &info);
+	snprintf(service, sizeof(service), "%u", (unsigned)dev->ipv4_port);
+
+	ret = getaddrinfo(dev->ipv4_address, service, &hints, &info);
 
 	if (ret != 0) {
 		log_err(ctx, "Address lookup failed");
@@ -320,8 +331,8 @@ JAYLINK_PRIV int transport_tcp_close(struct jaylink_device_handle *devh)
 
 	ctx = devh->dev->ctx;
 
-	log_dbg(ctx, "Closing device (IPv4 address = %s)",
-		devh->dev->ipv4_address);
+	log_dbg(ctx, "Closing device (IPv4 address = %s:%u)",
+		devh->dev->ipv4_address, (unsigned)devh->dev->ipv4_port);
 
 	cleanup_handle(devh);
 
